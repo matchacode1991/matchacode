@@ -181,7 +181,20 @@ function openCart(){
  $('#cartPanel').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{cart[+b.dataset.p].q++;save();renderMenu();openCart();});
  $('#cartPanel').querySelectorAll('input[name=when]').forEach(r=>r.onchange=()=>{$('#ctime').style.display=document.querySelector('input[name=when]:checked').value==='later'?'block':'none';ref();});
  ['cname','cphone','caddr','ctime','cnote'].forEach(id=>$('#'+id).addEventListener('input',ref));ref();
- $('#sendBtn').onclick=e=>{if(!valid()){e.preventDefault();return;}try{localStorage.setItem('mc_info',JSON.stringify({name:$('#cname').value,phone:$('#cphone').value,addr:$('#caddr').value}))}catch(_){}};
+ $('#sendBtn').onclick=async e=>{
+ if(!valid()){e.preventDefault();return;}
+ try{localStorage.setItem('mc_info',JSON.stringify({name:$('#cname').value,phone:$('#cphone').value,addr:$('#caddr').value}))}catch(_){}
+ if(!(LIFF_OK&&window.liff&&liff.isInClient()))return;
+ const ctx=liff.getContext&&liff.getContext();
+ if(!ctx||!['utou','room','group'].includes(ctx.type))return;
+ e.preventDefault();
+ const b=$('#sendBtn');b.textContent='กำลังส่ง…';
+ try{
+  await liff.sendMessages([{type:'text',text:txt().slice(0,4900)}]);
+  cart=[];save();b.textContent='✅ ส่งออเดอร์แล้ว';
+  setTimeout(()=>{try{liff.closeWindow()}catch(_){}},900);
+ }catch(err){b.textContent='ส่งออเดอร์เข้าแชท LINE';location.href=b.href;}
+};
  $('#copyBtn').onclick=async()=>{if(!valid())return;const t=txt();const a=$('#otxt');a.value=t;let ok=false;try{await navigator.clipboard.writeText(t);ok=true;}catch(_){try{a.removeAttribute('readonly');a.focus();a.select();a.setSelectionRange(0,t.length);ok=document.execCommand('copy');a.setAttribute('readonly','');}catch(__){}}
  try{localStorage.setItem('mc_info',JSON.stringify({name:$('#cname').value,phone:$('#cphone').value,addr:$('#caddr').value}))}catch(_){}
  if(ok){$('#steps').style.display='block';$('#copyBtn').textContent='✅ คัดลอกแล้ว · กลับไปวางในแชทได้เลย';$('#steps').scrollIntoView({behavior:'smooth',block:'center'});}
@@ -197,5 +210,7 @@ function close(){document.querySelectorAll('.sheet').forEach(s=>s.classList.remo
 document.addEventListener('click',e=>{if(e.target.matches('[data-close]')||e.target.classList.contains('sheet'))close();});
 $('#cartBtn').onclick=openCart;renderMenu();
 </script>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>let LIFF_OK=false;(function(){try{if(window.liff)liff.init({liffId:'2012905354-qMQv37Er'}).then(()=>{LIFF_OK=true}).catch(()=>{})}catch(_){}})();</script>
 </body>
 </html>
